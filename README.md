@@ -10,6 +10,10 @@
 
 **不改变任何画面内容**，只改变 draw call 的切分方式。
 
+**前置依赖**：本模组不能单独运行，必须先安装 **YMTR（Yomi's Minecraft Transit Railway，
+mod id `mtr`，1.20.1-3.6.6.x）**。补丁不含 YMTR 的任何代码，只拦截它的渲染路径；
+缺少 YMTR 时，游戏会在启动阶段报「缺少依赖」并拒绝加载本模组。
+
 ---
 
 ## 1. 核心功能
@@ -120,7 +124,7 @@ configurations.annotationProcessor {
 2. 启动游戏，进入世界
 3. 打开铁路仪表板
 
-**不需要** Fabric API，**不需要**改任何 YMTR 文件。
+**需要**已安装 YMTR（见上方「前置依赖」）；**不需要** Fabric API，也**不需要**改任何 YMTR 文件。
 
 ---
 
@@ -174,6 +178,11 @@ around the rendering failures (vanishing font, HUD and models not rendering, bla
 Radeon GPUs (RX 6750 GRE / 7650 GRE / 9060 XT and similar) exhibit on oversized batches.
 
 **No visual content is changed** — only the way draw calls are split.
+
+**Prerequisite**: this mod cannot run on its own. **YMTR (Yomi's Minecraft Transit Railway,
+mod id `mtr`, 1.20.1-3.6.6.x)** must be installed first. The patch contains none of YMTR's code and
+only intercepts its rendering path; without YMTR the game refuses to load this mod at startup with a
+missing-dependency error.
 
 ---
 
@@ -289,7 +298,8 @@ injections do not need a refmap in the first place.
 2. Launch the game and enter a world
 3. Open the railway dashboard
 
-Fabric API is **not** required, and **no** YMTR files need to be modified.
+YMTR **is** required (see Prerequisite above); Fabric API is **not** required, and **no** YMTR
+files need to be modified.
 
 ---
 
