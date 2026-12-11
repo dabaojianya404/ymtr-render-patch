@@ -1,0 +1,21 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# 运行目录
+run/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log

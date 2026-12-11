@@ -1,0 +1,28 @@
+{
+	"schemaVersion": 1,
+	"id": "ymtr_render_patch",
+	"version": "${version}",
+	"name": "YMTR Render Batch Patch",
+	"description": "将 YMTR 铁路仪表板与颜色选择器的超大立即模式批次拆分为多次提交，规避 Radeon OpenGL 驱动在超大批次上的渲染失效。",
+	"authors": [
+		"dabaojianya"
+	],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.dbj.ymtrpatch.YmtrRenderPatch"
+		]
+	},
+	"contact": {
+		"homepage": "https://space.bilibili.com/482252473",
+		"sources": "https://github.com/dabaojianya404/ymtr-render-patch"
+	},
+	"mixins": [
+		"ymtrpatch.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.15.0",
+		"minecraft": "1.20.1"
+	}
+}
