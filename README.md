@@ -1,3 +1,5 @@
+*The English version introduction is located below the Chinese version
+
 # YMTR Render Batch Patch
 
 针对 **YMTR（Yomi's Minecraft Transit Railway）1.20.1-3.6.6.x** 的客户端补丁模组。
