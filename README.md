@@ -159,3 +159,172 @@ configurations.annotationProcessor {
 
 如果没有最后这条，说明注入没命中。此时日志里会有 Mixin 的 `Injection failure` 警告
 （因为设了 `require = 0`，不会崩游戏），请把日志发我。
+
+---
+
+# YMTR Render Batch Patch (English)
+
+A client-side patch mod for **YMTR (Yomi's Minecraft Transit Railway) 1.20.1-3.6.6.x**.
+
+It splits the immediate-mode drawing in the railway dashboard and the color selector — which submits
+several hundred thousand quads in a single call — into many smaller batch submissions. This works
+around the rendering failures (vanishing font, HUD and models not rendering, black screen) that
+Radeon GPUs (RX 6750 GRE / 7650 GRE / 9060 XT and similar) exhibit on oversized batches.
+
+**No visual content is changed** — only the way draw calls are split.
+
+---
+
+## 1. Core Functionality
+
+| Target class                                         | Method                              | Effect                                                                            |
+| ---------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- |
+| `mtr.screen.WidgetMap`                               | `render(GuiGraphics,int,int,float)` | The map's per-block drawing loop; forces a batch end-and-restart every 4096 quads |
+| `mtr.screen.WidgetColorSelector$ColorSelectorScreen` | `render(GuiGraphics,int,int,float)` | The saturation/brightness panel's per-pixel drawing loop; batched the same way    |
+
+Vanilla behaviour: the whole map is ≈ 360,000 quads / 1.46 million vertices / 23 MB of vertex data,
+submitted in **one** `tesselator.end()` call.
+After the patch: identical vertices in identical order, but submitted every 4096 quads (about 88 draw calls).
+
+---
+
+## 2. How It Works and Where It Injects
+
+### 2.1 Why intermediary names are used
+
+Class names inside the published YMTR jar are Fabric intermediary:
+
+```
+mtr.screen.WidgetMap#method_25394(Lnet/minecraft/class_332;IIF)V      // render(GuiGraphics,int,int,float)
+  private void drawRectangleFromWorldCoords(Lnet/minecraft/class_287;DDDDI)V   // class_287 = BufferBuilder
+```
+
+The patch locates its targets with `@Mixin(targets = "mtr.screen.WidgetMap", remap = false)` plus
+intermediary descriptors. It does **not** require YMTR on the compile-time classpath, and it will not
+fail to match because of Yarn/Mojmap naming differences.
+
+### 2.2 Injection position
+
+Inside `WidgetMap#render`, `drawRectangleFromWorldCoords(BufferBuilder,double,double,double,double,int)`
+appears **exactly once** (bytecode offset 402 in 3.6.6.1, inside the map's nested loop), so a
+single-point `@At(value="INVOKE", shift=AFTER)` injection is safe.
+
+In the color selector, `IDrawing.drawRectangle(VertexConsumer,double,double,double,double,int)`
+appears 8 times in `render`; only the 3rd occurrence (`ordinal = 2`) sits inside the nested loop.
+That anchor is version-dependent, hence `require = 0`: if it fails to match, the game only logs a
+Mixin warning instead of crashing.
+
+### 2.3 What the flush does
+
+```java
+Tesselator tesselator = Tesselator.getInstance();
+BufferBuilder builder = tesselator.getBuilder();
+
+tesselator.end();                                        // submit the current batch
+RenderSystem.setShader(GameRenderer::getPositionColorShader);
+builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);  // restart a batch of the same format
+```
+
+This is exactly what YMTR itself does at the end of `render`, only executed earlier.
+
+---
+
+## 3. File Layout
+
+```
+ymtr-render-patch/
+├── build.gradle                    # Loom 1.5.7 + official Mojang mappings + Java 17
+├── gradle.properties
+├── settings.gradle
+├── gradlew / gradlew.bat / gradle/wrapper/   # pinned to Gradle 8.8
+└── src/main/
+    ├── java/dev/dbj/ymtrpatch/
+    │   ├── YmtrRenderPatch.java        # ClientModInitializer, loads the config
+    │   ├── PatchConfig.java            # config/ymtrpatch.json
+    │   ├── RectangleBatch.java         # core flush logic
+    │   └── mixin/
+    │       ├── WidgetMapMixin.java
+    │       └── ColorSelectorScreenMixin.java
+    └── resources/
+        ├── fabric.mod.json
+        └── ymtrpatch.mixins.json
+```
+
+---
+
+## 4. Building
+
+### Prerequisites
+
+- JDK 17
+- Network access to `maven.fabricmc.net` and `services.gradle.org`
+- The first build downloads Minecraft 1.20.1, the mappings and Loom — roughly 300–600 MB, depending on your network
+
+Output: `build/libs/ymtr-render-patch-1.x.jar`
+
+> Only this jar is needed. Do not install the `-sources.jar`.
+
+### About the annotation processor
+
+`build.gradle` excludes the `net.fabricmc:sponge-mixin` annotation processor:
+
+```gradle
+configurations.annotationProcessor {
+    exclude group: "net.fabricmc", module: "sponge-mixin"
+}
+```
+
+Reason: Mixin's annotation processor enforces that the `@Mixin` target class must be present on the
+compile-time classpath, while this patch deliberately does not depend on the YMTR jar (intermediary
+names plus `remap = false`). Excluding it means no refmap is generated, but `remap = false`
+injections do not need a refmap in the first place.
+
+---
+
+## 5. Installation
+
+1. Put `ymtr-render-patch-1.0.0.jar` into `D:\hmcl\.minecraft\versions\1.20.1chezhu\mods\`
+2. Launch the game and enter a world
+3. Open the railway dashboard
+
+Fabric API is **not** required, and **no** YMTR files need to be modified.
+
+---
+
+## 6. Configuration
+
+On first launch the mod creates `config/ymtrpatch.json`:
+
+```json
+{
+  "enabled": true,
+  "flushEveryQuads": 4096
+}
+```
+
+| Field             | Description                                                                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`         | Master switch. `false` is equivalent to not having the mod installed                                                                                                                                                   |
+| `flushEveryQuads` | How many quads to accumulate before submitting. Default 4096 (≈262 KB per batch). **This is the experiment knob**: set it to `100000000` to reproduce vanilla behaviour, or to `512` to test more aggressive splitting |
+
+Restart the game after changing it.
+
+---
+
+## 7. Verifying That the Patch Is Active
+
+The startup log should contain:
+
+```
+[YMTR Patch] enabled=true, flushEveryQuads=4096
+[YMTR Patch] 已加载。目标：mtr.screen.WidgetMap / WidgetColorSelector$ColorSelectorScreen
+```
+
+After opening the dashboard, this should appear **once**:
+
+```
+[YMTR Patch] 已生效：首次分批提交完成（阈值 4096 个四边形）
+```
+
+If the last line never appears, the injection did not match. In that case the log will contain a
+Mixin `Injection failure` warning (`require = 0` keeps the game from crashing) — please send the log.
