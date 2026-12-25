@@ -2,7 +2,8 @@
 
 # YMTR Render Batch Patch
 
-针对 **YMTR（Yomi's Minecraft Transit Railway）1.20.1-3.6.6.x** 的客户端补丁模组。
+针对 **YMTR（Yomi's Minecraft Transit Railway）1.20.1-3.6.6.x** 的客户端补丁模组，
+同时可用于解决**大多数 AMD 显卡上的界面丢失问题**。
 
 把铁路仪表板与颜色选择器中「一次提交几十万个四边形」的立即模式绘制拆成多次小批次提交，
 用于规避 Radeon（RX 6750 GRE / 7650 GRE / 9060 XT 等）在超大批次上出现的渲染失效
@@ -10,9 +11,13 @@
 
 **不改变任何画面内容**，只改变 draw call 的切分方式。
 
-**前置依赖**：本模组不能单独运行，必须先安装 **YMTR（Yomi's Minecraft Transit Railway，
-mod id `mtr`，1.20.1-3.6.6.x）**。补丁不含 YMTR 的任何代码，只拦截它的渲染路径；
-缺少 YMTR 时，游戏会在启动阶段报「缺少依赖」并拒绝加载本模组。
+**适用范围**：实测遇到的大多数 AMD 显卡界面丢失问题（字体消失、按钮/图标/模型不渲染、界面黑屏等）都可以用本模组解决。
+这类界面丢失通常由单次超大四边形批次触发，把一次超大提交拆成多次小批次提交即可恢复显示。
+
+**前置依赖**：自 1.1 起，已从 `fabric.mod.json` 的 `depends` 中移除对 YMTR（`mtr`）的强制依赖，
+本模组可以独立安装并正常加载。针对 YMTR 铁路仪表板与颜色选择器的分批逻辑需要已安装
+**YMTR（Yomi's Minecraft Transit Railway，mod id `mtr`，1.20.1-3.6.6.x）** 才会生效；
+**不需要 Fabric API**，也不需要修改任何 YMTR 文件。
 
 ---
 
@@ -120,11 +125,12 @@ configurations.annotationProcessor {
 
 ## 5. 安装
 
-1. 把 `ymtr-render-patch-1.0.0.jar` 放进 `D:\hmcl\.minecraft\versions\1.20.1chezhu\mods\`
+1. 把 `ymtr-render-patch-1.1.jar` 放进 `D:\hmcl\.minecraft\versions\1.20.1chezhu\mods\`
 2. 启动游戏，进入世界
-3. 打开铁路仪表板
+3. 打开铁路仪表板（或打开出现界面丢失的界面）
 
-**需要**已安装 YMTR（见上方「前置依赖」）；**不需要** Fabric API，也**不需要**改任何 YMTR 文件。
+YMTR **不是必需前置**（1.1 起）；若要通过本模组修复 YMTR 仪表板/颜色选择器的显示问题，仍需已安装 YMTR。
+**不需要** Fabric API，也**不需要**改任何 YMTR 文件。
 
 ---
 
@@ -170,7 +176,8 @@ configurations.annotationProcessor {
 
 # YMTR Render Batch Patch (English)
 
-A client-side patch mod for **YMTR (Yomi's Minecraft Transit Railway) 1.20.1-3.6.6.x**.
+A client-side patch mod for **YMTR (Yomi's Minecraft Transit Railway) 1.20.1-3.6.6.x**,
+and it can also solve **most interface-loss issues on AMD graphics cards**.
 
 It splits the immediate-mode drawing in the railway dashboard and the color selector — which submits
 several hundred thousand quads in a single call — into many smaller batch submissions. This works
@@ -179,10 +186,16 @@ Radeon GPUs (RX 6750 GRE / 7650 GRE / 9060 XT and similar) exhibit on oversized 
 
 **No visual content is changed** — only the way draw calls are split.
 
-**Prerequisite**: this mod cannot run on its own. **YMTR (Yomi's Minecraft Transit Railway,
-mod id `mtr`, 1.20.1-3.6.6.x)** must be installed first. The patch contains none of YMTR's code and
-only intercepts its rendering path; without YMTR the game refuses to load this mod at startup with a
-missing-dependency error.
+**Scope**: in our testing, most AMD interface-loss issues (vanishing font, buttons/icons/models not
+rendering, black screens, etc.) can be solved with this mod. Such failures are usually triggered by a
+single oversized quad batch, and splitting that submission into several smaller batches restores
+rendering.
+
+**Prerequisite**: since 1.1, the hard dependency on YMTR (`mtr`) has been removed from `depends` in
+`fabric.mod.json`, so this mod can be installed standalone and loads normally. The batching logic for
+the YMTR railway dashboard and color selector still needs **YMTR (Yomi's Minecraft Transit Railway,
+mod id `mtr`, 1.20.1-3.6.6.x)** installed to take effect. **Fabric API is not required**, and no
+YMTR files need to be modified.
 
 ---
 
@@ -294,12 +307,13 @@ injections do not need a refmap in the first place.
 
 ## 5. Installation
 
-1. Put `ymtr-render-patch-1.0.0.jar` into `D:\hmcl\.minecraft\versions\1.20.1chezhu\mods\`
+1. Put `ymtr-render-patch-1.1.jar` into `D:\hmcl\.minecraft\versions\1.20.1chezhu\mods\`
 2. Launch the game and enter a world
-3. Open the railway dashboard
+3. Open the railway dashboard (or any screen suffering from interface loss)
 
-YMTR **is** required (see Prerequisite above); Fabric API is **not** required, and **no** YMTR
-files need to be modified.
+YMTR **is no longer a required prerequisite** (since 1.1); to fix the YMTR dashboard / color
+selector with this mod, YMTR still needs to be installed. Fabric API is **not** required, and **no**
+YMTR files need to be modified.
 
 ---
 
